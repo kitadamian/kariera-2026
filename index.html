@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="pl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kariera 2026: Symulator Rynku Pracy i Doradca Zawodowy</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom animations and polish */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .animate-pulse-soft {
+            animation: pulse-soft 2.5s infinite;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.7);
+        }
+        .glass-card {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .btn-game {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.15);
+        }
+        .dark .btn-game {
+            box-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.45);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+    <!-- Top Navigation & Status Bar -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 glass-card border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand & Title -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-600 flex items-center justify-center text-white font-display font-extrabold text-xl shadow-md">
+                    K26
+                </div>
+                <div>
+                    <h1 class="font-display font-bold text-base sm:text-lg leading-tight tracking-tight">Kariera 2026</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Symulator Rynku Pracy • Dane GUS & MRPiPS</p>
+                </div>
+            </div>
+
+            <!-- Live Player Stats (Visible during active game) -->
+            <div id="hud-stats" class="hidden flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm bg-slate-100 dark:bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <div class="flex items-center gap-1.5" title="Miesiąc symulacji">
+                    <span>📅</span>
+                    <span class="font-semibold" id="hud-month">Miesiąc 1/12</span>
+                </div>
+                <div class="h-4 w-px bg-slate-300 dark:bg-slate-700"></div>
+                <div class="flex items-center gap-1.5" title="Oszczędności netto (PLN)">
+                    <span>💰</span>
+                    <span class="font-bold text-emerald-600 dark:text-emerald-400" id="hud-money">3 500 zł</span>
+                </div>
+                <div class="h-4 w-px bg-slate-300 dark:bg-slate-700"></div>
+                <div class="flex items-center gap-1.5" title="Kompetencje i Portfolio">
+                    <span>🚀</span>
+                    <span class="font-semibold text-brand-600 dark:text-brand-400" id="hud-skills">25 pkt</span>
+                </div>
+                <div class="h-4 w-px bg-slate-300 dark:bg-slate-700"></div>
+                <div class="flex items-center gap-1.5" title="Energia i Dobrostan (Work-Life Balance)">
+                    <span>⚡</span>
+                    <span class="font-semibold text-amber-600 dark:text-amber-400" id="hud-energy">80%</span>
+                </div>
+            </div>
+
+            <!-- Controls: Audio, Dark Mode, Sources, Author -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="btn-music" onclick="AudioEngine.toggleMusic()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 text-xs font-medium" title="Włącz/Wyłącz muzykę w tle">
+                    <span id="icon-music">🔇</span>
+                    <span class="hidden md:inline" id="label-music">Muzyka: OFF</span>
+                </button>
+                <button id="btn-sfx" onclick="AudioEngine.toggleSfx()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition text-xs font-medium" title="Efekty dźwiękowe">
+                    <span id="icon-sfx">🔊</span>
+                </button>
+                <button onclick="UI.toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition text-xs font-medium" title="Przełącz tryb jasny/ciemny">
+                    <span id="icon-theme">🌙</span>
+                </button>
+                <button onclick="UI.openModal('modal-sources')" class="p-2.5 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-900/30 dark:hover:bg-brand-900/50 text-brand-700 dark:text-brand-300 transition text-xs font-semibold flex items-center gap-1" title="Źródła danych i metodologia">
+                    <span>📊</span>
+                    <span class="hidden sm:inline">Źródła</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 overflow-x-auto">
+        <div class="max-w-7xl mx-auto flex items-center gap-1 sm:gap-2 py-2 min-w-max">
+            <button onclick="UI.switchTab('tab-game')" id="nav-tab-game" class="nav-tab active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-brand-600 text-white shadow-sm">
+                <span>🎮</span> Symulator Kariery
+            </button>
+            <button onclick="UI.switchTab('tab-contracts')" id="nav-tab-contracts" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <span>📑</span> Porównywarka Umów 2026
+            </button>
+            <button onclick="UI.switchTab('tab-stats')" id="nav-tab-stats" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <span>📈</span> Statystyki GUS i Demografia
+            </button>
+            <button onclick="UI.switchTab('tab-jobs')" id="nav-tab-jobs" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <span>💼</span> Popularne Oferty i Zawody
+            </button>
+            <button onclick="UI.switchTab('tab-support')" id="nav-tab-support" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <span>🏛️</span> Dotacje i Instytucje
+            </button>
+            <button onclick="UI.switchTab('tab-guide')" id="nav-tab-guide" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <span>📝</span> CV, List i Portfolio
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: SYMULATOR KARIERY (GRA INTERAKTYWNA)               -->
+        <!-- ========================================================= -->
+        <section id="tab-game" class="tab-content block">
+            
+            <!-- Screen 1: Scenario Selection -->
+            <div id="game-setup" class="space-y-6">
+                <div class="bg-gradient-to-r from-brand-600 via-indigo-600 to-violet-700 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+                    <div class="relative z-10 max-w-3xl">
+                        <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-semibold tracking-wide uppercase mb-3">
+                            Edukacyjna Gra Decyzyjna • Rynek Pracy 2026
+                        </span>
+                        <h2 class="font-display text-2xl sm:text-4xl font-extrabold mb-3 leading-tight">
+                            Zbuduj swoją ścieżkę zawodową w realiach gospodarczych 2026 roku
+                        </h2>
+                        <p class="text-sm sm:text-base text-blue-100 leading-relaxed mb-4">
+                            Wciel się w jedną z 4 postaci reprezentujących różne grupy wiekowe i sytuacje życiowe. Podejmuj decyzje o wyborze umów (UoP, Zlecenie, B2B, Dzieło), korzystaj ze wsparcia PUP, BGK i PFRON, negocjuj stawki w oparciu o realne dane GUS (płaca minimalna 4 806 zł brutto, mediana 7 574,76 zł brutto) oraz dbaj o równowagę życiową.
+                        </p>
+                        <div class="flex flex-wrap gap-3 text-xs text-blue-100">
+                            <span class="bg-black/20 px-3 py-1.5 rounded-xl">⏱️ 12 rund (1 rok kariery)</span>
+                            <span class="bg-black/20 px-3 py-1.5 rounded-xl">📊 Realne podatki i składki ZUS 2026</span>
+                            <span class="bg-black/20 px-3 py-1.5 rounded-xl">🎯 4 unikalne scenariusze</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-display text-lg sm:text-xl font-bold mb-4 flex items-center gap-2">
+                        <span>🎭</span> Wybierz swój scenariusz startowy:
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="scenario-cards">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 2: Active Gameplay -->
+            <div id="game-active" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Left Column: Character Profile & Current Status -->
+                    <div class="lg:col-span-1 space-y-4">
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div id="char-avatar" class="w-14 h-14 rounded-2xl bg-brand-100 dark:bg-brand-900/40 flex items-center justify-center text-3xl">
+                                    🎓
+                                </div>
+                                <div>
+                                    <span id="char-tag" class="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Scenariusz</span>
+                                    <h3 id="char-name" class="font-display font-bold text-lg">Aleksandra (22 lata)</h3>
+                                    <p id="char-region" class="text-xs text-slate-500 dark:text-slate-400">Region: Wielkopolskie (stopa bezr. 3,8%)</p>
+                                </div>
+                            </div>
+
+                            <!-- Current Employment Card -->
+                            <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700/70 space-y-2 text-xs sm:text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500 dark:text-slate-400">Status / Stanowisko:</span>
+                                    <span id="char-job" class="font-semibold text-right">Poszukująca pracy</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500 dark:text-slate-400">Forma umowy:</span>
+                                    <span id="char-contract" class="font-semibold text-brand-600 dark:text-brand-400">Brak</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500 dark:text-slate-400">Dochód miesięczny netto:</span>
+                                    <span id="char-income" class="font-bold text-emerald-600 dark:text-emerald-400">0 zł</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500 dark:text-slate-400">Koszty stałe życia:</span>
+                                    <span id="char-expenses" class="font-medium text-rose-600 dark:text-rose-400">-2 200 zł</span>
+                                </div>
+                            </div>
+
+                            <!-- Progress Bars -->
+                            <div class="mt-4 space-y-3">
+                                <div>
+                                    <div class="flex justify-between text-xs font-medium mb-1">
+                                        <span>🚀 Kompetencje i Portfolio</span>
+                                        <span id="bar-skills-val">20 / 100</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div id="bar-skills" class="h-full bg-brand-600 rounded-full transition-all duration-500" style="width: 20%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs font-medium mb-1">
+                                        <span>⚡ Energia i Work-Life Balance</span>
+                                        <span id="bar-energy-val">85 / 100</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div id="bar-energy" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 85%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs font-medium mb-1">
+                                        <span>🛡️ Bezpieczeństwo Socjalne (Emerytura/L4)</span>
+                                        <span id="bar-security-val">30 / 100</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div id="bar-security" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 30%"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                                <button onclick="Game.reset()" class="text-xs text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 font-medium transition">
+                                    ↺ Zmień scenariusz
+                                </button>
+                                <span class="text-[11px] text-slate-400">Runda <span id="round-counter">1</span> z 12</span>
+                            </div>
+                        </div>
+
+                        <!-- Career Advisor Tip Box -->
+                        <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-4">
+                            <div class="flex items-start gap-2.5">
+                                <span class="text-xl">💡</span>
+                                <div>
+                                    <h4 class="font-bold text-xs uppercase tracking-wider text-amber-800 dark:text-amber-300 mb-1">Wskazówka Doradcy Zawodowego</h4>
+                                    <p id="advisor-tip" class="text-xs text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
+                                        W 2026 roku minimalna stawka godzinowa na umowie zlecenie wynosi 31,40 zł brutto. Jeśli masz mniej niż 26 lat i jesteś studentem, Twoja kwota brutto jest równa kwocie netto!
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Event Card, Decisions & Event Log -->
+                    <div class="lg:col-span-2 space-y-4">
+                        <!-- Main Decision Card -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span id="event-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">
+                                    Miesiąc 1 • Wyzwanie Rynkowe
+                                </span>
+                                <span id="event-macro" class="text-xs text-slate-500 dark:text-slate-400">
+                                    GUS: Bezrobocie 5,8% | Min. krajowa: 4 806 zł
+                                </span>
+                            </div>
+
+                            <h3 id="event-title" class="font-display text-xl sm:text-2xl font-bold mb-2">
+                                Pierwsze kroki na rynku pracy
+                            </h3>
+                            <p id="event-desc" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed mb-5">
+                                Opis sytuacji...
+                            </p>
+
+                            <!-- Choices Container -->
+                            <div id="event-choices" class="space-y-3">
+                                <!-- Buttons injected by JS -->
+                            </div>
+                        </div>
+
+                        <!-- History Log -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <h4 class="font-display font-bold text-sm mb-3 flex items-center gap-2">
+                                <span>📜</span> Dziennik Twoich Decyzji i Skutków Finansowych
+                            </h4>
+                            <div id="game-log" class="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs sm:text-sm">
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400">
+                                    Rozpoczynasz symulację roku 2026. Wybierz pierwszą akcję powyżej!
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 3: Summary / End of Year Report -->
+            <div id="game-summary" class="hidden bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-xl max-w-4xl mx-auto">
+                <div class="text-center mb-6">
+                    <div id="summary-trophy" class="text-5xl mb-3 animate-float">🏆</div>
+                    <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 text-xs font-bold uppercase">
+                        Podsumowanie 12 Miesięcy Kariery (2026)
+                    </span>
+                    <h2 id="summary-rank" class="font-display text-2xl sm:text-3xl font-extrabold mt-2">
+                        Strateg Rynku Pracy
+                    </h2>
+                    <p id="summary-desc" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 max-w-2xl mx-auto">
+                        Twoja analiza końcowa...
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-center border border-slate-200 dark:border-slate-700">
+                        <div class="text-xs text-slate-500 dark:text-slate-400">Kapitał końcowy</div>
+                        <div id="sum-money" class="font-display font-bold text-lg sm:text-xl text-emerald-600 dark:text-emerald-400 mt-1">0 zł</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-center border border-slate-200 dark:border-slate-700">
+                        <div class="text-xs text-slate-500 dark:text-slate-400">Kompetencje</div>
+                        <div id="sum-skills" class="font-display font-bold text-lg sm:text-xl text-brand-600 dark:text-brand-400 mt-1">0 pkt</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-center border border-slate-200 dark:border-slate-700">
+                        <div class="text-xs text-slate-500 dark:text-slate-400">Dobrostan (Energia)</div>
+                        <div id="sum-energy" class="font-display font-bold text-lg sm:text-xl text-amber-600 dark:text-amber-400 mt-1">0%</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-center border border-slate-200 dark:border-slate-700">
+                        <div class="text-xs text-slate-500 dark:text-slate-400">Bezpieczeństwo ZUS</div>
+                        <div id="sum-security" class="font-display font-bold text-lg sm:text-xl text-indigo-600 dark:text-indigo-400 mt-1">0 pkt</div>
+                    </div>
+                </div>
+
+                <div class="bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800/60 rounded-2xl p-5 mb-6">
+                    <h4 class="font-bold text-sm text-brand-900 dark:text-brand-200 mb-2">📌 Rekomendacja Doradcy Zawodowego na kolejny rok:</h4>
+                    <p id="sum-advice" class="text-xs sm:text-sm text-brand-800 dark:text-brand-300 leading-relaxed"></p>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="Game.reset()" class="btn-game px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm">
+                        🔄 Zagraj innym scenariuszem
+                    </button>
+                    <button onclick="UI.switchTab('tab-contracts')" class="btn-game px-6 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-sm">
+                        📑 Przelicz umowy w kalkulatorze 2026
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: PORÓWNYWARKA UMÓW 2026 (KALKULATOR I ANALIZA)       -->
+        <!-- ========================================================= -->
+        <section id="tab-contracts" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="font-display text-xl sm:text-2xl font-bold">Porównywarka Form Zatrudnienia (Stawki 2026)</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                            Porównaj kwoty „na rękę” (netto), koszty pracodawcy, składki ZUS i prawa pracownicze. Płaca minimalna 2026: <strong>4 806 zł brutto</strong> (31,40 zł/h).
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="Calculator.setPreset(4806)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+                            Minimalna (4 806 zł)
+                        </button>
+                        <button onclick="Calculator.setPreset(7575)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+                            Mediana GUS (7 575 zł)
+                        </button>
+                        <button onclick="Calculator.setPreset(9317)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+                            Średnia GUS (9 317 zł)
+                        </button>
+                        <button onclick="Calculator.setPreset(15000)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+                            Specjalista (15 000 zł)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 mb-6">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">
+                            Kwota bazowa (Brutto / Netto na fakturze B2B):
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="calc-amount" value="7575" min="1000" max="100000" step="100" oninput="Calculator.update()" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold text-base focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <span class="font-bold text-sm">PLN</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col justify-center gap-2">
+                        <label class="flex items-center gap-2.5 cursor-pointer text-xs sm:text-sm font-medium">
+                            <input type="checkbox" id="calc-under26" onchange="Calculator.update()" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500">
+                            <span>Ulga dla młodych (do 26 r.ż. — PIT 0%)</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 cursor-pointer text-xs sm:text-sm font-medium">
+                            <input type="checkbox" id="calc-student" onchange="Calculator.update()" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500">
+                            <span>Status studenta/ucznia do 26 r.ż. (ZUS 0% na Zleceniu)</span>
+                        </label>
+                    </div>
+                    <div class="flex flex-col justify-center gap-2">
+                        <label class="flex items-center gap-2.5 cursor-pointer text-xs sm:text-sm font-medium">
+                            <input type="checkbox" id="calc-b2b-ulga" checked onchange="Calculator.update()" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500">
+                            <span>B2B: Ulga na start / Mały ZUS (pierwsze 2,5 roku)</span>
+                        </label>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                            *Obliczenia poglądowe wg skali podatkowej 12% i ryczałtu B2B 12% (IT/usługi).
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Contracts Comparison Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" id="contracts-grid">
+                    <!-- Rendered dynamically by Calculator.update() -->
+                </div>
+            </div>
+
+            <!-- Interactive Quiz: Which contract fits you? -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h3 class="font-display text-lg font-bold mb-2">🧭 Mini-Test: Która forma współpracy pasuje do Twojej sytuacji?</h3>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-4">Wybierz swój główny priorytet, aby otrzymać rekomendację prawną i podatkową:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                    <button onclick="Calculator.recommendContract('stability')" class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-500 text-left transition bg-slate-50 dark:bg-slate-800/50">
+                        <div class="font-bold text-sm mb-1">🛡️ Pełna ochrona i urlop</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">Zależy mi na płatnym L4, 20/26 dniach urlopu, ochronie przed zwolnieniem i stałych godzinach.</div>
+                    </button>
+                    <button onclick="Calculator.recommendContract('flex')" class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-500 text-left transition bg-slate-50 dark:bg-slate-800/50">
+                        <div class="font-bold text-sm mb-1">🎓 Elastyczność i studia</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">Studiuję, chcę łączyć pracę z nauką lub dorabiać w elastycznym grafiku bez sztywnego etatu.</div>
+                    </button>
+                    <button onclick="Calculator.recommendContract('b2b')" class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-500 text-left transition bg-slate-50 dark:bg-slate-800/50">
+                        <div class="font-bold text-sm mb-1">🚀 Maksymalizacja dochodu i B2B</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">Mam wysokie zarobki (powyżej 10-12 tys. zł), wielu klientów i chcę odliczać koszty firmy.</div>
+                    </button>
+                </div>
+                <div id="contract-recommendation" class="hidden p-4 rounded-xl bg-brand-50 dark:bg-brand-900/30 border border-brand-200 dark:border-brand-800 text-xs sm:text-sm"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: STATYSTYKI GUS, BEZROBOCIE I DEMOGRAFIA 2026       -->
+        <!-- ========================================================= -->
+        <section id="tab-stats" class="tab-content hidden space-y-6">
+            <!-- Key Macro Indicators Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                        <span>Stopa bezrobocia (GUS X 2026)</span>
+                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 font-semibold">+0,2 p.p. r/r</span>
+                    </div>
+                    <div class="font-display text-3xl font-extrabold text-slate-900 dark:text-white">5,8%</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">905,3 tys. zarejestrowanych bezrobotnych w PUP. Wg metodyki BAEL (KE): ok. 3,1%.</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                        <span>Ludność w wieku produkcyjnym</span>
+                        <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300 font-semibold">Spadek</span>
+                    </div>
+                    <div class="font-display text-3xl font-extrabold text-slate-900 dark:text-white">21,7 mln</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Stanowi 58,0% populacji Polski (37,24 mln). W wieku poprodukcyjnym: 9,0 mln (24,3%).</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                        <span>Płaca minimalna (od 1.01.2026)</span>
+                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 font-semibold">+140 zł</span>
+                    </div>
+                    <div class="font-display text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">4 806 zł</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Brutto (~3 576 zł netto na UoP). Minimalna stawka godzinowa: 31,40 zł brutto.</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                        <span>Mediana / Średnia GUS 2026</span>
+                        <span class="px-2 py-0.5 rounded bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-300 font-semibold">Dane GUS</span>
+                    </div>
+                    <div class="font-display text-3xl font-extrabold text-brand-600 dark:text-brand-400">7 575 zł</div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Mediana (VI 2026): 7 574,76 zł brutto. Przeciętne wynagrodzenie (III kw. 2026): 9 317,01 zł.</p>
+                </div>
+            </div>
+
+            <!-- Interactive Regional Comparison Tool -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <h3 class="font-display text-lg font-bold mb-1">🗺️ Porównywarka Województw (GUS 2026)</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Porównaj stopę bezrobocia rejestrowanego w wybranych województwach (dane GUS, jesień 2026):</p>
+                    
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Region A:</label>
+                            <select id="region-a" onchange="Stats.compareRegions()" class="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Region B:</label>
+                            <select id="region-b" onchange="Stats.compareRegions()" class="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium"></select>
+                        </div>
+                    </div>
+
+                    <div id="region-comparison-result" class="space-y-3 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <!-- Rendered by JS -->
+                    </div>
+
+                    <div class="mt-4 p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-[11px] text-slate-600 dark:text-slate-400">
+                        <strong>Skrajne powiaty wg GUS (IX 2026):</strong> Najniższe bezrobocie: pow. poznański (1,4%), m. Poznań (1,6%), m.st. Warszawa (1,7%). Najwyższe bezrobocie: pow. szydłowiecki (22,2%), pow. brzozowski (19,0%), pow. bartoszycki (17,6%).
+                    </div>
+                </div>
+
+                <!-- Demographic Structure Visualization -->
+                <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-display text-lg font-bold mb-1">👥 Struktura Demograficzna Polski (GUS, 30.06.2026)</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                            Starzenie się społeczeństwa bezpośrednio wpływa na niedobór pracowników i rosnący popyt na usługi medyczne, opiekuńcze oraz automatyzację.
+                        </p>
+
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-xs sm:text-sm font-semibold mb-1">
+                                    <span>Wiek przedprodukcyjny (0–17 lat)</span>
+                                    <span>6,5 mln (17,4%)</span>
+                                </div>
+                                <div class="w-full h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                    <div class="h-full bg-sky-500 rounded-full" style="width: 17.4%"></div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs sm:text-sm font-semibold mb-1">
+                                    <span>Wiek produkcyjny (K: 18–59, M: 18–64 lat)</span>
+                                    <span>21,7 mln (58,0%)</span>
+                                </div>
+                                <div class="w-full h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                    <div class="h-full bg-brand-600 rounded-full" style="width: 58.0%"></div>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-1">W tym wiek mobilny (18–44 lata): ok. 12,8 mln | niemobilny (45–59/64): ok. 8,9 mln.</p>
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs sm:text-sm font-semibold mb-1">
+                                    <span>Wiek poprodukcyjny (K: 60+, M: 65+ lat)</span>
+                                    <span>9,0 mln (24,3%)</span>
+                                </div>
+                                <div class="w-full h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                    <div class="h-full bg-amber-500 rounded-full" style="width: 24.3%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-900 dark:text-amber-200">
+                        <strong>Wniosek analityczny:</strong> Na 100 osób w wieku produkcyjnym przypadają już 72 osoby w wieku nieprodukcyjnym. Oznacza to wysoką wartość pracowników 50+ (Silver Generation) oraz konieczność ciągłego podnoszenia kwalifikacji (reskilling).
+                    </div>
+                </div>
+            </div>
+
+            <!-- Explicit Transparency Notice regarding data limitations -->
+            <div class="bg-slate-100 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 rounded-2xl p-4 sm:p-5 text-xs sm:text-sm">
+                <h4 class="font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1.5">
+                    <span>🔍</span> Nota metodologiczna i przejrzystość danych (brak zmyślania)
+                </h4>
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Wszystkie wskaźniki makroekonomiczne pochodzą z oficjalnych komunikatów GUS (stan na połowę oraz III kwartał / październik 2026 r.) i badania „Barometr Zawodów 2026” (na zlecenie MRPiPS). <strong>Czego nie podajemy, ponieważ brakuje jednolitych oficjalnych danych ogólnopolskich:</strong> dokładnych stawek wynagrodzeń w poszczególnych niszach powiatowych w czasie rzeczywistym (GUS publikuje medianę z kilkumiesięcznym opóźnieniem) oraz dokładnej liczby umów B2B w podziale na wiek (część przedsiębiorców łączy etat z JDG). W takich miejscach podajemy wyłącznie oficjalne przedziały lub informujemy wprost o szacunkowym charakterze wyliczeń.
+                </p>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: POPULARNE OFERTY PRACY I BAROMETR ZAWODÓW 2026     -->
+        <!-- ========================================================= -->
+        <section id="tab-jobs" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h2 class="font-display text-xl sm:text-2xl font-bold">Popularne Oferty Pracy i Zawody Deficytowe 2026</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                            Zestawienie najpopularniejszych ogłoszeń rynkowych oraz zawodów trwale deficytowych wg „Barometru Zawodów 2026”.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="Jobs.filter('all')" class="job-filter-btn active px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white">Wszystkie</button>
+                        <button onclick="Jobs.filter('deficyt')" class="job-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Trwały Deficyt (10 lat)</button>
+                        <button onclick="Jobs.filter('tech')" class="job-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">IT / Finanse / Biuro</button>
+                        <button onclick="Jobs.filter('junior')" class="job-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Na start / Bez studiów</button>
+                    </div>
+                </div>
+
+                <div id="jobs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 5: DOTACJE, INSTYTUCJE, FUNDACJE I WSPARCIE PAŃSTWA   -->
+        <!-- ========================================================= -->
+        <section id="tab-support" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h2 class="font-display text-xl sm:text-2xl font-bold mb-2">Formy Wsparcia, Dotacje i Instytucje Rynku Pracy (2026)</h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-6">
+                    Sprawdź oficjalne instrumenty finansowe i doradcze oferowane przez urzędy pracy, ministerstwa, banki państwowe oraz organizacje pozarządowe.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="support-grid">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 6: PORADNIK: CV, LIST MOTYWACYJNY I PORTFOLIO          -->
+        <!-- ========================================================= -->
+        <section id="tab-guide" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Interactive CV & Portfolio Checklist -->
+                <div class="lg:col-span-1 bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <h3 class="font-display text-lg font-bold mb-1">✅ Audyt Twojego CV i Portfolio</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Zaznacz elementy, które już masz gotowe, aby sprawdzić swoją gotowość rekrutacyjną:</p>
+                    
+                    <div id="checklist-items" class="space-y-2.5 text-xs sm:text-sm">
+                        <!-- Rendered by JS -->
+                    </div>
+
+                    <div class="mt-5 p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span>Gotowość rekrutacyjna:</span>
+                            <span id="checklist-score" class="text-brand-600 dark:text-brand-400">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div id="checklist-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p id="checklist-feedback" class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                            Zaznacz punkty powyżej, aby otrzymać ocenę doradcy.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Knowledge Base: CV, Cover Letter, Portfolio -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h3 class="font-display text-lg font-bold mb-3 flex items-center gap-2">
+                            <span>📄</span> 1. Nowoczesne CV pod systemy ATS (2026)
+                        </h3>
+                        <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-disc pl-5">
+                            <li><strong>Podsumowanie zawodowe na górze:</strong> 3–4 zdania o tym, kim jesteś, jakie masz kluczowe kompetencje i jakiej roli szukasz.</li>
+                            <li><strong>Język korzyści i liczb (metoda XYZ):</strong> Zamiast „Obsługa klienta”, napisz: <em>„Obsługa ok. 45 zapytań dziennie z wynikiem satysfakcji 96%”</em>.</li>
+                            <li><strong>Słowa kluczowe z ogłoszenia:</strong> Systemy ATS (Applicant Tracking Systems) skanują CV pod kątem nazw narzędzi, uprawnień (np. UDT, kat. C+E, Excel, SQL, SEP) i kompetencji z oferty.</li>
+                            <li><strong>Klauzula RODO:</strong> Pamiętaj o aktualnej zgodzie na przetwarzanie danych osobowych na potrzeby rekrutacji.</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h3 class="font-display text-lg font-bold mb-3 flex items-center gap-2">
+                            <span>✉️</span> 2. List motywacyjny, który naprawdę czytają rekruterzy
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-3">
+                            Unikaj kopiowania CV. List motywacyjny ma odpowiadać na 3 pytania: <strong>Dlaczego ta firma? Dlaczego Ty? Co wniesiesz do zespołu?</strong>
+                        </p>
+                        <div class="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-700 dark:text-slate-300 relative">
+                            <button onclick="UI.copyCoverTemplate()" class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-brand-600 text-white text-[11px] font-sans font-semibold hover:bg-brand-700 transition">
+                                Kopiuj szablon
+                            </button>
+                            <p id="cover-template">Szanowni Państwo,<br><br>w odpowiedzi na ogłoszenie na stanowisko [Nazwa Stanowiska], chciałbym/chciałabym przedstawić swoją kandydaturę. Przez ostatnie [X lat/miesięcy] rozwijałem/am kompetencje w obszarze [Obszar], co pozwoliło mi osiągnąć [Konkretny rezultat/projekt].<br><br>Szczególnie cenię Państwa firmę za [Konkretny aspekt działalności firmy]. Jestem przekonany/a, że moje doświadczenie w [Narzędzie/Umiejętność] pomoże w realizacji celów zespołu.<br><br>Z wyrazami szacunku,<br>[Imię i Nazwisko]</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h3 class="font-display text-lg font-bold mb-3 flex items-center gap-2">
+                            <span>🗂️</span> 3. Portfolio nie tylko dla grafików i programistów!
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                <div class="font-bold mb-1">💻 IT, Analiza, Marketing</div>
+                                <p class="text-slate-600 dark:text-slate-400">Repozytorium GitHub, dashboardy w PowerBI/Looker Studio, case studies kampanii reklamowych lub próbki tekstów (Notion / PDF).</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                <div class="font-bold mb-1">🔧 Branże techniczne, Rzemiosło, Usługi</div>
+                                <p class="text-slate-600 dark:text-slate-400">Zdjęcia realizacji (np. spawanie TIG, instalacje elektryczne, stolarka), skany certyfikatów UDT/SEP, referencje od poprzednich zleceniodawców.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer with Author Info -->
+    <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-5 px-3 sm:px-6 mt-auto">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <div>
+                <strong>Kariera 2026: Symulator Rynku Pracy</strong> • Gra edukacyjno-informacyjna oparta na danych GUS, MRPiPS i Barometru Zawodów 2026.
+            </div>
+            <div class="flex items-center gap-2">
+                <span>Autor projektu:</span>
+                <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 hover:bg-brand-100 dark:bg-brand-900/40 dark:hover:bg-brand-900/60 text-brand-700 dark:text-brand-300 font-bold transition">
+                    <span>👨‍💻 Damian Kita</span>
+                    <span>↗</span>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal: Sources & Data Verification -->
+    <div id="modal-sources" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display text-xl font-bold">📚 Oficjalne Źródła Danych (Stan na 2026 r.)</h3>
+                <button onclick="UI.closeModal('modal-sources')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-sm font-bold">✕</button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                    <div class="font-bold text-slate-900 dark:text-white">1. Główny Urząd Statystyczny (GUS)</div>
+                    <p>• Stopa bezrobocia rejestrowanego (październik 2026): <strong>5,8%</strong> (905,3 tys. osób).<br>
+                    • Przeciętne wynagrodzenie brutto (III kwartał 2026): <strong>9 317,01 zł</strong>.<br>
+                    • Mediana wynagrodzeń w gospodarce narodowej (czerwiec 2026): <strong>7 574,76 zł brutto</strong>.<br>
+                    • Struktura demograficzna (30.06.2026): ludność 37,243 mln; wiek produkcyjny 21,7 mln (58,0%); wiek poprodukcyjny 9,0 mln (24,3%).</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                    <div class="font-bold text-slate-900 dark:text-white">2. Rozporządzenie Rady Ministrów ws. płacy minimalnej w 2026 r.</div>
+                    <p>• Minimalne wynagrodzenie za pracę od 1 stycznia 2026 r.: <strong>4 806 zł brutto</strong>.<br>
+                    • Minimalna stawka godzinowa (umowy zlecenia / świadczenie usług): <strong>31,40 zł brutto</strong>.</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                    <div class="font-bold text-slate-900 dark:text-white">3. Barometr Zawodów 2026 (na zlecenie MRPiPS)</div>
+                    <p>• Badanie jakościowe prognozujące zapotrzebowanie na zawody we wszystkich powiatach Polski. Zawody trwale deficytowe (od 10 lat): kierowcy samochodów ciężarowych i autobusów, spawacze, pielęgniarki i położne, opiekunowie osób starszych/z niepełnosprawnościami, samodzielni księgowi, operatorzy sprzętu do robót ziemnych, monterzy instalacji budowlanych.</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                    <div class="font-bold text-slate-900 dark:text-white">4. Instytucje Rynku Pracy i Fundusze (PUP, BGK, PFRON, PARP)</div>
+                    <p>• Dotacja z Powiatowego Urzędu Pracy (PUP) na podjęcie działalności: do 6-krotności przeciętnego wynagrodzenia (ok. 52–57 tys. zł zależnie od kwartału i regulaminu powiatu).<br>
+                    • Pożyczka BGK „Pierwszy biznes – wsparcie w starcie”: do 20-krotności przeciętnego wynagrodzenia (ok. 191 tys. zł).</p>
+                </div>
+            </div>
+            <div class="mt-5 flex justify-end">
+                <button onclick="UI.closeModal('modal-sources')" class="px-5 py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs sm:text-sm">Zamknij</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification (replaces alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2">
+            <span id="toast-icon">✅</span>
+            <span id="toast-msg">Powiadomienie</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. PROCEDURAL WEB AUDIO ENGINE (Background Ambient Music & SFX)
+         * No external audio files required - works offline and on mobile/desktop.
+         * ============================================================================
+         */
+        const AudioEngine = (() => {
+            let ctx = null;
+            let musicPlaying = false;
+            let sfxEnabled = true;
+            let musicInterval = null;
+            let step = 0;
+
+            // Gentle, inspiring pentatonic chord progression frequencies (Hz)
+            const chords = [
+                [261.63, 329.63, 392.00, 493.88], // Cmaj7
+                [220.00, 261.63, 329.63, 392.00], // Am7
+                [174.61, 220.00, 261.63, 349.23], // Fmaj7
+                [196.00, 246.94, 293.66, 392.00]  // G6
+            ];
+
+            function initContext() {
+                if (!ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    ctx = new AudioCtx();
+                }
+                if (ctx.state === 'suspended') {
+                    ctx.resume();
+                }
+            }
+
+            function playNote(freq, duration = 1.6, volume = 0.035, type = 'sine') {
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(volume, now + 0.15);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            function toggleMusic() {
+                initContext();
+                musicPlaying = !musicPlaying;
+                const icon = document.getElementById('icon-music');
+                const label = document.getElementById('label-music');
+
+                if (musicPlaying) {
+                    icon.textContent = '🎵';
+                    if (label) label.textContent = 'Muzyka: ON';
+                    playSfx('click');
+                    startMusicLoop();
+                    UI.showToast('Włączono relaksującą muzykę w tle', '🎵');
+                } else {
+                    icon.textContent = '🔇';
+                    if (label) label.textContent = 'Muzyka: OFF';
+                    stopMusicLoop();
+                }
+            }
+
+            function startMusicLoop() {
+                stopMusicLoop();
+                const tick = () => {
+                    if (!musicPlaying) return;
+                    const chord = chords[Math.floor(step / 4) % chords.length];
+                    const note = chord[step % chord.length];
+                    playNote(note, 1.8, 0.03, 'sine');
+                    if (step % 4 === 0) {
+                        playNote(chord[0] / 2, 2.4, 0.025, 'triangle');
+                    }
+                    step++;
+                };
+                tick();
+                musicInterval = setInterval(tick, 900);
+            }
+
+            function stopMusicLoop() {
+                if (musicInterval) {
+                    clearInterval(musicInterval);
+                    musicInterval = null;
+                }
+            }
+
+            function toggleSfx() {
+                sfxEnabled = !sfxEnabled;
+                document.getElementById('icon-sfx').textContent = sfxEnabled ? '🔊' : '🔈';
+                if (sfxEnabled) playSfx('click');
+            }
+
+            function playSfx(type) {
+                if (!sfxEnabled) return;
+                initContext();
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(680, now + 0.08);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'success') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.09);
+                    osc.frequency.setValueAtTime(659.25, now + 0.18);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'coin') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987.77, now);
+                    osc.frequency.setValueAtTime(1318.51, now + 0.07);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'warn') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(165, now + 0.22);
+                    gain.gain.setValueAtTime(0.04, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                    osc.start(now);
+                    osc.stop(now + 0.24);
+                }
+            }
+
+            return { toggleMusic, toggleSfx, playSfx };
+        })();
+
+        /**
+         * ============================================================================
+         * 2. OFFICIAL DATA REPOSITORY (GUS 2026, Barometr Zawodów, Instytucje)
+         * ============================================================================
+         */
+        const MarketData = {
+            scenarios: [
+                {
+                    id: 'student',
+                    tag: 'Wejście na rynek pracy • Wiek 22 lata',
+                    name: 'Aleksandra (Studentka, Poznań)',
+                    avatar: '🎓',
+                    region: 'Wielkopolskie (bezrobocie 3,8%)',
+                    job: 'Studentka ostatniego roku / Junior',
+                    contract: 'Brak (szuka pierwszej pracy)',
+                    money: 2800,
+                    income: 0,
+                    expenses: 2100,
+                    skills: 25,
+                    energy: 85,
+                    security: 15,
+                    desc: 'Kończysz studia w Poznaniu (region o najniższym bezrobociu w Polsce). Masz status studenta do 26 r.ż., co daje Ci ogromną przewagę podatkową na umowie zlecenie (brutto = netto), ale brakuje Ci doświadczenia w CV.',
+                    tip: 'Jako studentka do 26 r.ż. na umowie zlecenie nie płacisz składek ZUS ani PIT (do limitu 85 528 zł/rok). Stawka minimalna 31,40 zł/h brutto to dla Ciebie pełne 31,40 zł na rękę!'
+                },
+                {
+                    id: 'specialist',
+                    tag: 'Zmiana branży / B2B vs Etat • Wiek 32 lata',
+                    name: 'Michał (Specjalista, Warszawa)',
+                    avatar: '💼',
+                    region: 'Mazowieckie (bezrobocie 4,5%, m.st. W-wa 1,7%)',
+                    job: 'Analityk / Specjalista Operacyjny',
+                    contract: 'Umowa o pracę (7 600 zł brutto)',
+                    money: 8500,
+                    income: 5510,
+                    expenses: 4200,
+                    skills: 50,
+                    energy: 70,
+                    security: 75,
+                    desc: 'Zarabiasz w okolicach ogólnopolskiej mediany GUS (7 574,76 zł brutto). Inflacja i koszty życia w stolicy skłaniają Cię do podjęcia decyzji: negocjować podwyżkę na etacie, przejść na B2B czy zdobyć nowe kompetencje AI/Data?',
+                    tip: 'Przejście z UoP na B2B opłaca się finansowo zazwyczaj powyżej 10 000–12 000 zł netto na fakturze. Pamiętaj jednak, że na B2B tracisz płatny urlop i ochronę Kodeksu Pracy!'
+                },
+                {
+                    id: 'founder',
+                    tag: 'Bezrobotny z pomysłem na firmę • Wiek 38 lat',
+                    name: 'Krzysztof (Technik / Przedsiębiorca, Kielce)',
+                    avatar: '🛠️',
+                    region: 'Świętokrzyskie (bezrobocie 8,5%)',
+                    job: 'Zarejestrowany bezrobotny w PUP',
+                    contract: 'Zasiłek dla bezrobotnych (1 783,90 zł brutto)',
+                    money: 4500,
+                    income: 1520,
+                    expenses: 2400,
+                    skills: 45,
+                    energy: 75,
+                    security: 35,
+                    desc: 'Po restrukturyzacji w zakładzie produkcyjnym zarejestrowałeś się w Powiatowym Urzędzie Pracy. Chcesz wykorzystać dotację z PUP (do 6-krotności przeciętnego wynagrodzenia, ok. 52–57 tys. zł) lub pożyczkę BGK, aby otworzyć firmę instalacyjno-serwisową.',
+                    tip: 'Monterzy instalacji, elektrycy i spawacze to zawody trwale deficytowe w Polsce od 10 lat! Dotacja z PUP jest bezzwrotna, jeśli utrzymasz firmę przez minimum 12 miesięcy.'
+                },
+                {
+                    id: 'silver',
+                    tag: 'Doświadczenie 50+ i Przekwalifikowanie • Wiek 54 lata',
+                    name: 'Beata (Administracja / Opieka, Olsztyn)',
+                    avatar: '🌟',
+                    region: 'Warmińsko-Mazurskie (bezrobocie 9,3%)',
+                    job: 'Pracownik biurowy po redukcji etatu',
+                    contract: 'Okres wypowiedzenia / Szuka pracy',
+                    money: 6200,
+                    income: 0,
+                    expenses: 2600,
+                    skills: 55,
+                    energy: 75,
+                    security: 65,
+                    desc: 'Mieszkasz w województwie o najwyższej stopie bezrobocia w Polsce (9,3% wg GUS). Twój atut to ogromna rzetelność, doświadczenie i brak rotacji. Możesz skorzystać z Krajowego Funduszu Szkoleniowego (KFS), bonu szkoleniowego PUP lub wejść w sektor opiekuńczo-medyczny.',
+                    tip: 'W Polsce 24,3% ludności jest już w wieku poprodukcyjnym (9 mln osób). Zawody takie jak opiekun osób starszych czy samodzielny księgowy gwarantują stabilne zatrudnienie.'
+                }
+            ],
+
+            regions: [
+                { name: 'Wielkopolskie', rate: 3.8, trend: '+0,2 p.p. r/r', note: 'Najniższe bezrobocie w kraju (pow. poznański 1,4%). Silny przemysł i logistyka.' },
+                { name: 'Mazowieckie', rate: 4.5, trend: '+0,1 p.p. r/r', note: 'Ogromny kontrast: Warszawa 1,7%, ale pow. szydłowiecki 22,2%.' },
+                { name: 'Śląskie', rate: 4.8, trend: '+0,2 p.p. r/r', note: 'Transformacja energetyczna, silny sektor motoryzacyjny, IT i usług.' },
+                { name: 'Małopolskie', rate: 4.9, trend: '+0,2 p.p. r/r', note: 'Centra usług wspólnych (BPO/SSC) w Krakowie i turystyka.' },
+                { name: 'Dolnośląskie', rate: 5.5, trend: '+0,2 p.p. r/r', note: 'Inwestycje przemysłowe, Wrocław jako hub technologiczny.' },
+                { name: 'Polska (Średnia GUS)', rate: 5.8, trend: '+0,2 p.p. r/r', note: '905,3 tys. bezrobotnych w PUP (X 2026). Stopa BAEL wg KE: 3,1%.' },
+                { name: 'Podlaskie', rate: 7.5, trend: '+0,1 p.p. r/r', note: 'Przemysł spożywczy, drzewny oraz handel przygraniczny.' },
+                { name: 'Kujawsko-Pomorskie', rate: 7.7, trend: '+0,1 p.p. r/r', note: 'Przemysł chemiczny, spożywczy i logistyka.' },
+                { name: 'Świętokrzyskie', rate: 8.5, trend: '+0,1 p.p. r/r', note: 'Duża rola programów aktywizacji PUP i funduszy dla Polski Wschodniej.' },
+                { name: 'Podkarpackie', rate: 9.0, trend: '+0,4 p.p. r/r', note: 'Dolina Lotnicza, ale wysokie bezrobocie w powiatach bieszczadzkich.' },
+                { name: 'Warmińsko-Mazurskie', rate: 9.3, trend: '+0,3 p.p. r/r', note: 'Najwyższa stopa bezrobocia w Polsce, silna sezonowość (turystyka).' }
+            ],
+
+            jobs: [
+                {
+                    title: 'Kierowca samochodu ciężarowego (C+E)',
+                    category: 'deficyt',
+                    badge: 'Trwały deficyt od 10 lat',
+                    salary: '8 500 – 13 500 zł netto',
+                    contract: 'UoP + diety / B2B',
+                    req: 'Prawo jazdy kat. C+E, kwalifikacja wstępna, karta kierowcy. Często finansowane przez PUP (bon szkoleniowy do ok. 4 500–15 000 zł).'
+                },
+                {
+                    title: 'Spawacz (MIG / MAG / TIG)',
+                    category: 'deficyt',
+                    badge: 'Trwały deficyt od 10 lat',
+                    salary: '7 500 – 12 000 zł brutto',
+                    contract: 'Umowa o pracę / B2B',
+                    req: 'Certyfikat spawalniczy (np. Instytut Spawalnictwa), umiejętność czytania rysunku technicznego. Brak wymogu studiów.'
+                },
+                {
+                    title: 'Samodzielny Księgowy / Specjalista Kadr i Płac',
+                    category: 'tech',
+                    badge: 'Trwały deficyt (Barometr 2026)',
+                    salary: '8 000 – 13 000 zł brutto',
+                    contract: 'Umowa o pracę / B2B',
+                    req: 'Znajomość ustawy o rachunkowości, KSeF, podatków 2026, programów ERP (Optima, Symfonia). Możliwość pracy hybrydowej.'
+                },
+                {
+                    title: 'Pielęgniarka / Położna / Opiekun Medyczny',
+                    category: 'deficyt',
+                    badge: 'Krytyczny deficyt demograficzny',
+                    salary: '7 800 – 12 500 zł brutto',
+                    contract: 'UoP / Kontrakt B2B',
+                    req: 'Prawo wykonywania zawodu (pielęgniarki) lub kurs kwalifikacyjny (opiekun). Rosnący popyt przez starzenie się społeczeństwa (9 mln seniorów).'
+                },
+                {
+                    title: 'Monter instalacji budowlanych / Elektryk SEP',
+                    category: 'junior',
+                    badge: 'Deficyt • Szybkie wejście',
+                    salary: '7 000 – 11 500 zł brutto',
+                    contract: 'Umowa o pracę / JDG',
+                    req: 'Uprawnienia SEP do 1 kV (kurs trwa kilka dni), montaż pomp ciepła, fotowoltaiki, instalacji HVAC.'
+                },
+                {
+                    title: 'Analityk Danych / Specjalista AI & Automatyzacji',
+                    category: 'tech',
+                    badge: 'Wysoki wzrost płac',
+                    salary: '11 000 – 19 000 zł brutto',
+                    contract: 'UoP / B2B (ryczałt 12%)',
+                    req: 'SQL, Python, PowerBI/Tableau, wdrażanie narzędzi AI w procesach biznesowych. Wymagane portfolio projektów.'
+                },
+                {
+                    title: 'Magazynier / Operator wózków UDT',
+                    category: 'junior',
+                    badge: 'Duża liczba ofert (2026)',
+                    salary: '5 400 – 7 200 zł brutto',
+                    contract: 'Umowa o pracę / Zlecenie',
+                    req: 'Uprawnienia UDT na wózki jezdniowe podnośnikowe. Praca zmianowa, często z premiami frekwencyjnymi.'
+                },
+                {
+                    title: 'Specjalista ds. Obsługi Klienta / E-commerce',
+                    category: 'junior',
+                    badge: 'Popularne na start',
+                    salary: '5 200 – 7 800 zł brutto',
+                    contract: 'UoP / Zlecenie (31,40 zł/h min.)',
+                    req: 'Komunikatywność, obsługa CRM, podstawy Excela, mile widziany język obcy lub obsługa marketplace (Allegro/Amazon).'
+                },
+                {
+                    title: 'Operator maszyn do robót ziemnych',
+                    category: 'deficyt',
+                    badge: 'Trwały deficyt od 10 lat',
+                    salary: '7 500 – 11 000 zł brutto',
+                    contract: 'Umowa o pracę',
+                    req: 'Uprawnienia IMBiGS (koparki, koparko-ładowarki). Duże inwestycje infrastrukturalne i kolejowe w 2026 r.'
+                }
+            ],
+
+            supportPrograms: [
+                {
+                    org: 'Powiatowy Urząd Pracy (PUP)',
+                    title: 'Dotacja na podjęcie działalności gospodarczej',
+                    amount: 'Do 6-krotności przeciętnego wynagrodzenia (ok. 52 000 – 57 000 zł)',
+                    type: 'Bezzwrotna dotacja (po 12 mies. prowadzenia firmy)',
+                    who: 'Osoby zarejestrowane jako bezrobotne, absolwenci CIS/KIS, opiekunowie osób z niepełnosprawnościami.',
+                    details: 'Środki można przeznaczyć na sprzęt, oprogramowanie, narzędzia (zwykle min. 50-70% kwoty) oraz reklamę. Wymagane zabezpieczenie (np. poręczyciele lub blokada środków).'
+                },
+                {
+                    org: 'Bank Gospodarstwa Krajowego (BGK) & MRPiPS',
+                    title: 'Program „Pierwszy biznes – Wsparcie w starcie”',
+                    amount: 'Do 20-krotności przeciętnego wynagrodzenia (ok. 191 000 zł)',
+                    type: 'Preferencyjna pożyczka (oprocentowanie ok. 0,25% rocznie)',
+                    who: 'Bezrobotni, studenci ostatniego roku studiów, absolwenci do 4 lat od ukończenia szkoły/uczelni, opiekunowie OzN.',
+                    details: 'Okres spłaty do 7 lat, karencja do 12 miesięcy, brak prowizji. Możliwość umorzenia części pożyczki przy spełnieniu warunków.'
+                },
+                {
+                    org: 'Krajowy Fundusz Szkoleniowy (KFS / PUP)',
+                    title: 'Dofinansowanie kursów, studiów podyplomowych i egzaminów',
+                    amount: '80% kosztów (lub 100% dla mikrofirm do 9 pracowników)',
+                    type: 'Bezzwrotne wsparcie kompetencji',
+                    who: 'Pracodawcy oraz pracownicy (w tym osoby 45+, powracające po urlopie macierzyńskim/rodzicielskim, z orzeczeniem).',
+                    details: 'Pozwala sfinansować drogie uprawnienia (np. prawo jazdy C+E, kursy spawalnicze, AI, księgowość) bez obciążania budżetu pracownika.'
+                },
+                {
+                    org: 'PFRON (Państwowy Fundusz Rehabilitacji Osób Niepełnosprawnych)',
+                    title: 'Dotacja na firmę, wyposażenie stanowiska i refundacja ZUS',
+                    amount: 'Od 6- do 15-krotności przeciętnego wynagrodzenia (nawet do ok. 140 tys. zł)',
+                    type: 'Dotacja + comiesięczna refundacja składek ZUS',
+                    who: 'Osoby posiadające orzeczenie o stopniu niepełnosprawności (lekki, umiarkowany, znaczny).',
+                    details: 'PFRON refunduje również przedsiębiorcom z orzeczeniem składki emerytalne i rentowe (30%, 60% lub 100% zależnie od stopnia).'
+                },
+                {
+                    org: 'ZUS & Ministerstwo Rozwoju i Technologii',
+                    title: 'Ulga na start, Preferencyjny ZUS i Mały ZUS Plus',
+                    amount: 'Oszczędność ok. 1 100 – 1 600 zł miesięcznie na składkach',
+                    type: 'Ulga ustawowa dla nowych firm',
+                    who: 'Osoby zakładające pierwszą działalność gospodarczą (lub po 60 miesiącach przerwy).',
+                    details: 'Przez pierwsze 6 pełnych miesięcy płacisz wyłącznie składkę zdrowotną (0 zł składek społecznych). Przez kolejne 24 mies. podstawa to 30% płacy minimalnej (1 441,80 zł w 2026 r.).'
+                },
+                {
+                    org: 'Fundacje, Stowarzyszenia i Sieć EURES',
+                    title: 'Wsparcie pozarządowe, mentoring i bezpieczna praca w UE',
+                    amount: 'Bezpłatne doradztwo, staże, granty inkubacyjne',
+                    type: 'Wsparcie merytoryczne i społeczne',
+                    who: 'Młodzież, kobiety wracające na rynek pracy, osoby 50+, migranci, osoby w kryzysie.',
+                    details: 'Warto korzystać ze sprawdzonych instytucji: Akademickie Inkubatory Przedsiębiorczości (AIP), Fundacja Aktywizacja, Fundacja Sukces Pisany Szminką, Centrum Praw Kobiet oraz publiczna sieć EURES (oferty pracy w UE bez opłat).'
+                }
+            ],
+
+            checklist: [
+                { id: 'c1', text: 'CV zapisane w formacie PDF (1–2 strony) bez błędów ortograficznych', weight: 15 },
+                { id: 'c2', text: 'Podsumowanie zawodowe dopasowane pod konkretne ogłoszenie', weight: 15 },
+                { id: 'c3', text: 'Osiągnięcia opisane liczbami i konkretami (zamiast ogólników)', weight: 20 },
+                { id: 'c4', text: 'Zaktualizowany profil na LinkedIn / portalu branżowym', weight: 15 },
+                { id: 'c5', text: 'Przygotowane portfolio (projekty, certyfikaty, zdjęcia realizacji)', weight: 20 },
+                { id: 'c6', text: 'Sprawdzone widełki płacowe (GUS / raporty płacowe) przed rozmową', weight: 15 }
+            ]
+        };
+
+        /**
+         * ============================================================================
+         * 3. GAME ENGINE (12-Month Career Simulation with Dynamic Events)
+         * ============================================================================
+         */
+        const Game = (() => {
+            let state = null;
+
+            const eventPool = [
+                {
+                    title: 'Pierwsza oferta współpracy: Zlecenie czy Etat?',
+                    desc: 'Otrzymujesz dwie propozycje. Firma A oferuje Umowę Zlecenie ze stawką minimalną 2026 (31,40 zł/h brutto, ok. 168h/mies. = 5 275 zł brutto). Firma B proponuje Umowę o Pracę na start za 4 806 zł brutto (płaca minimalna 2026), ale z pełnym L4, urlopem i szkoleniem wdrożeniowym.',
+                    choices: [
+                        {
+                            label: 'Wybierz Umowę o Pracę (4 806 zł brutto / ok. 3 576 zł netto)',
+                            hint: 'Bezpieczeństwo socjalne, płatny urlop, stabilizacja.',
+                            apply: (s) => {
+                                s.job = 'Młodszy Specjalista (UoP)';
+                                s.contract = 'Umowa o pracę';
+                                s.income = 3576;
+                                s.security = Math.min(100, s.security + 25);
+                                s.skills = Math.min(100, s.skills + 8);
+                                s.energy = Math.max(10, s.energy - 5);
+                                return 'Podpisałeś/aś Umowę o Pracę na kwotę minimalną 2026 (4 806 zł brutto). Masz pełne ubezpieczenie ZUS i prawo do urlopu.';
+                            }
+                        },
+                        {
+                            label: 'Wybierz Umowę Zlecenie (31,40 zł/h brutto)',
+                            hint: s => s.id === 'student' ? 'Status studenta: brutto = netto (5 275 zł)!' : 'Wyższa kwota bieżąca (~3 850 zł netto), brak urlopu.',
+                            apply: (s) => {
+                                const isStudent = s.id === 'student';
+                                s.job = 'Specjalista ds. Operacji (Zlecenie)';
+                                s.contract = isStudent ? 'Umowa Zlecenie (Student 0% ZUS/PIT)' : 'Umowa Zlecenie';
+                                s.income = isStudent ? 5275 : 3850;
+                                s.skills = Math.min(100, s.skills + 6);
+                                s.energy = Math.max(10, s.energy - 10);
+                                return isStudent
+                                    ? 'Wykorzystałeś/aś przywilej studenta do 26 r.ż.! Przy stawce 31,40 zł/h zarabiasz 5 275 zł na rękę.'
+                                    : 'Wybrałeś/aś Umowę Zlecenie. Masz nieco wyższy przelew miesięczny, ale brak płatnego urlopu.';
+                            }
+                        },
+                        {
+                            label: 'Zainwestuj miesiąc w darmowy kurs z PUP / KFS i budowę Portfolio',
+                            hint: 'Brak dochodu w tym miesiącu, ale +20 pkt kompetencji do lepszych ofert!',
+                            apply: (s) => {
+                                s.skills = Math.min(100, s.skills + 20);
+                                s.energy = Math.min(100, s.energy + 5);
+                                return 'Ukończyłeś/aś certyfikowany kurs branżowy i zbudowałeś/aś profesjonalne portfolio. Twoja wartość rynkowa wzrosła!';
+                            }
+                        }
+                    ]
+                },
+                {
+                    title: 'Wsparcie instytucjonalne: PUP, BGK i Fundusze',
+                    desc: 'Doradca zawodowy informuje Cię o naborze wniosków na dotacje i szkolenia w Twoim powiecie. W 2026 roku dotacja z PUP wynosi do 6-krotności przeciętnego wynagrodzenia (ok. 52–57 tys. zł), a Krajowy Fundusz Szkoleniowy pokrywa do 80–100% kosztów kursów.',
+                    choices: [
+                        {
+                            label: 'Złóż profesjonalny biznesplan o dotację z PUP (52 000 zł)',
+                            hint: 'Wymaga min. 40 pkt kompetencji. Otwierasz własną działalność (JDG)!',
+                            apply: (s) => {
+                                if (s.skills >= 35) {
+                                    s.money += 18000; // Kapitał obrotowy po zakupie sprzętu
+                                    s.job = 'Właściciel Firmy Usługowej (JDG)';
+                                    s.contract = 'Działalność Gospodarcza (Ulga na start)';
+                                    s.income = Math.max(s.income + 1800, 5800);
+                                    s.skills = Math.min(100, s.skills + 12);
+                                    s.energy = Math.max(10, s.energy - 12);
+                                    return 'Sukces! Komisja PUP pozytywnie oceniła Twój biznesplan i analizę konkurencji. Otrzymałeś/aś dotację 52 000 zł na sprzęt i start firmy!';
+                                } else {
+                                    s.skills = Math.min(100, s.skills + 10);
+                                    return 'Wniosek wymagał uzupełnienia analizy rynku i kwalifikacji (zabrakło 35 pkt kompetencji). Zyskałeś/aś jednak cenne doświadczenie biznesowe (+10 pkt).';
+                                }
+                            }
+                        },
+                        {
+                            label: 'Skorzystaj z Bonu Szkoleniowego / KFS na deficytowe uprawnienia',
+                            hint: 'Zdobądź uprawnienia (np. SEP, C+E, UDT, Data/AI) bez wydawania własnych oszczędności.',
+                            apply: (s) => {
+                                s.skills = Math.min(100, s.skills + 18);
+                                s.income += 600;
+                                return 'Zdobyłeś/aś poszukiwane na rynku uprawnienia z dofinansowaniem publicznym! Pracodawcy od razu podnieśli Twoją stawkę o 600 zł netto.';
+                            }
+                        },
+                        {
+                            label: 'Skup się na bieżącej pracy i regeneracji sił',
+                            hint: 'Odzyskujesz +15% energii i utrzymujesz stabilny kurs.',
+                            apply: (s) => {
+                                s.energy = Math.min(100, s.energy + 15);
+                                return 'Zadbałeś/aś o higienę pracy i odpoczynek. Twoja produktywność i odporność na stres wzrosły.';
+                            }
+                        }
+                    ]
+                },
+                {
+                    title: 'Rozmowa o podwyżkę na bazie danych GUS',
+                    desc: 'GUS opublikował nowe dane: mediana wynagrodzeń w Polsce wynosi 7 574,76 zł brutto, a przeciętne wynagrodzenie 9 317,01 zł brutto. Przygotowujesz się do rozmowy z przełożonym lub kluczowym klientem.',
+                    choices: [
+                        {
+                            label: 'Przedstaw twarde liczby z Twojego portfolio i raport GUS (+1 100 zł netto)',
+                            hint: 'Wysoka szansa powodzenia przy kompetencjach >= 45 pkt.',
+                            apply: (s) => {
+                                if (s.income === 0) {
+                                    s.job = 'Specjalista (Nowy Etat)';
+                                    s.contract = 'Umowa o pracę';
+                                    s.income = 4900;
+                                    s.security = Math.min(100, s.security + 20);
+                                    return 'Dzięki świetnemu przygotowaniu podczas rekrutacji wynegocjowałeś/aś etat za 4 900 zł netto!';
+                                }
+                                if (s.skills >= 45) {
+                                    s.income += 1100;
+                                    s.energy = Math.max(10, s.energy - 5);
+                                    return 'Merytoryczne argumenty i udokumentowane wyniki przekonały pracodawcę! Twój dochód wzrósł o 1 100 zł netto.';
+                                } else {
+                                    s.income += 350;
+                                    s.skills = Math.min(100, s.skills + 5);
+                                    return 'Otrzymałeś/aś symboliczną podwyżkę (+350 zł netto). Pracodawca obiecał więcej, gdy rozwiniesz kluczowe kompetencje.';
+                                }
+                            }
+                        },
+                        {
+                            label: 'Zaproponuj przejście na B2B (ryczałt 12% + Ulga na start)',
+                            hint: 'Wyższy zysk netto (+1 500 zł), ale niższe bezpieczeństwo ZUS (-15 pkt).',
+                            apply: (s) => {
+                                s.contract = 'Kontrakt B2B (JDG)';
+                                s.income = Math.max(s.income + 1500, 6800);
+                                s.security = Math.max(5, s.security - 15);
+                                s.energy = Math.max(10, s.energy - 8);
+                                return 'Przeszedłeś/aś na kontrakt B2B. Wpływy na konto wyraźnie wzrosły, ale pamiętaj o odkładaniu poduszki finansowej na urlop i emeryturę!';
+                            }
+                        },
+                        {
+                            label: 'Wynegocjuj pracę hybrydową i pakiet szkoleń zamiast podwyżki',
+                            hint: '+15% energii, +10 pkt kompetencji, brak dojazdów.',
+                            apply: (s) => {
+                                s.energy = Math.min(100, s.energy + 15);
+                                s.skills = Math.min(100, s.skills + 10);
+                                return 'Oszczędzasz czas i pieniądze na dojazdach dzięki pracy hybrydowej oraz rozwijasz kompetencje na koszt firmy.';
+                            }
+                        }
+                    ]
+                },
+                {
+                    title: 'Nagłe wyzwanie zdrowotne i test umowy!',
+                    desc: 'Dopada Cię silna infekcja wymagająca 2 tygodni rekonwalescencji. W tym momencie w praktyce sprawdzasz, jak wybrana przez Ciebie forma umowy chroni Twoje finanse.',
+                    choices: [
+                        {
+                            label: 'Skorzystaj ze świadczeń chorobowych (L4) / Poduszki finansowej',
+                            hint: 'Na UoP otrzymujesz 80% wynagrodzenia. Na B2B/Zleceniu bez chorobowego tracisz część dochodu.',
+                            apply: (s) => {
+                                s.energy = Math.min(100, s.energy + 20);
+                                if (s.contract.includes('Umowa o pracę')) {
+                                    return 'Dzięki Umowie o Pracę otrzymałeś/aś zasiłek chorobowy (80% podstawy) i spokojnie wróciłeś/aś do zdrowia!';
+                                } else {
+                                    const loss = Math.round(s.income * 0.35);
+                                    s.money = Math.max(0, s.money - loss);
+                                    return `Brak pełnego chorobowego na obecnej umowie kosztował Cię ${loss.toLocaleString('pl-PL')} zł utraconego zarobku, ale odzyskałeś/aś zdrowie.`;
+                                }
+                            }
+                        },
+                        {
+                            label: 'Pracuj zdalnie mimo osłabienia, aby nie stracić zleceń',
+                            hint: 'Zachowujesz pełny dochód, ale tracisz aż -22% energii!',
+                            apply: (s) => {
+                                s.energy = Math.max(5, s.energy - 22);
+                                return 'Dokończyłeś/aś zadania, ale organizm sygnalizuje przemęczenie (-22% energii). Uważaj na wypalenie zawodowe!';
+                            }
+                        }
+                    ]
+                },
+                {
+                    title: 'Zmiany demograficzne i automatyzacja AI w firmie',
+                    desc: 'Wg GUS liczba osób w wieku produkcyjnym maleje, a firmy masowo wdrażają automatyzację i narzędzia AI, aby utrzymać wydajność. Zarząd szuka lidera wdrożeń lub oferuje rekrutację wewnętrzną.',
+                    choices: [
+                        {
+                            label: 'Zgłoś się na lidera wdrożenia narzędzi AI / optymalizacji procesów',
+                            hint: '+15 pkt kompetencji, +900 zł netto podwyżki, -10% energii.',
+                            apply: (s) => {
+                                s.skills = Math.min(100, s.skills + 15);
+                                s.income = Math.max(s.income + 900, 5600);
+                                s.energy = Math.max(10, s.energy - 10);
+                                return 'Stałeś/aś się kluczowym ekspertem od automatyzacji w zespole! Twoja pozycja rynkowa i zarobki poszybowały w górę.';
+                            }
+                        },
+                        {
+                            label: 'Zbuduj markę osobistą na LinkedIn i odpowiedz na ofertę konkurencji',
+                            hint: 'Sprawdź swoją wartość rynkową dzięki aktualnemu CV i portfolio.',
+                            apply: (s) => {
+                                s.skills = Math.min(100, s.skills + 10);
+                                s.income = Math.max(s.income + 1200, 6200);
+                                return 'Rekruter docenił Twoje portfolio i konkretne liczby w CV. Otrzymałeś/aś ofertę lepszą o 1 200 zł netto!';
+                            }
+                        },
+                        {
+                            label: 'Zainwestuj w IKE / IKZE i poduszkę bezpieczeństwa',
+                            hint: '+20 pkt bezpieczeństwa socjalnego na przyszłość.',
+                            apply: (s) => {
+                                s.security = Math.min(100, s.security + 20);
+                                s.money = Math.max(0, s.money - 1000);
+                                return 'Wpłaciłeś/aś środki na indywidualne konto emerytalne (IKE/IKZE), zyskując ulgę podatkową i bezpieczeństwo na przyszłość.';
+                            }
+                        }
+                    ]
+                },
+                {
+                    title: 'Projekt dodatkowy (Umowa o Dzieło / Zlecenie po godzinach)',
+                    desc: 'Znajomy przedsiębiorca proponuje Ci wykonanie jednorazowego projektu (audyt, strona WWW, projekt instalacji lub tłumaczenie) na Umowę o Dzieło za 2 800 zł netto.',
+                    choices: [
+                        {
+                            label: 'Przyjmij projekt na Umowę o Dzieło (+2 800 zł jednorazowo)',
+                            hint: 'Brak składek ZUS (wyższa kwota netto), ale -15% energii.',
+                            apply: (s) => {
+                                s.money += 2800;
+                                s.skills = Math.min(100, s.skills + 7);
+                                s.energy = Math.max(5, s.energy - 15);
+                                return 'Zrealizowałeś/aś zlecenie na Umowę o Dzieło (z 20% kosztami uzyskania przychodu). Na Twoje konto trafiło dodatkowe 2 800 zł!';
+                            }
+                        },
+                        {
+                            label: 'Odmów i poświęć weekend na odpoczynek z bliskimi',
+                            hint: 'Odzyskujesz +18% energii i chronisz równowagę życiową.',
+                            apply: (s) => {
+                                s.energy = Math.min(100, s.energy + 18);
+                                return 'Asertywność to ważna kompetencja zawodowa. Odzyskałeś/aś pełnię sił (+18% energii).';
+                            }
+                        }
+                    ]
+                }
+            ];
+
+            function renderScenarioCards() {
+                const container = document.getElementById('scenario-cards');
+                container.innerHTML = MarketData.scenarios.map(sc => `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-brand-500 dark:hover:border-brand-500 shadow-sm transition flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-900/40 flex items-center justify-center text-2xl">
+                                    ${sc.avatar}
+                                </div>
+                                <div>
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">${sc.tag}</span>
+                                    <h4 class="font-display font-bold text-base sm:text-lg">${sc.name}</h4>
+                                </div>
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+                                ${sc.desc}
+                            </p>
+                        </div>
+                        <div>
+                            <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 dark:bg-slate-800/70 p-2.5 rounded-xl text-xs mb-4">
+                                <div>
+                                    <div class="text-slate-400 text-[10px]">Oszczędności</div>
+                                    <div class="font-bold text-emerald-600 dark:text-emerald-400">${sc.money.toLocaleString('pl-PL')} zł</div>
+                                </div>
+                                <div>
+                                    <div class="text-slate-400 text-[10px]">Kompetencje</div>
+                                    <div class="font-bold text-brand-600 dark:text-brand-400">${sc.skills} pkt</div>
+                                </div>
+                                <div>
+                                    <div class="text-slate-400 text-[10px]">Energia</div>
+                                    <div class="font-bold text-amber-600 dark:text-amber-400">${sc.energy}%</div>
+                                </div>
+                            </div>
+                            <button onclick="Game.start('${sc.id}')" class="btn-game w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm">
+                                🚀 Rozpocznij ten scenariusz
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            function start(scenarioId) {
+                const template = MarketData.scenarios.find(s => s.id === scenarioId);
+                if (!template) return;
+
+                AudioEngine.playSfx('success');
+                state = {
+                    ...JSON.parse(JSON.stringify(template)),
+                    month: 1,
+                    maxMonths: 12,
+                    usedEvents: []
+                };
+
+                document.getElementById('game-setup').classList.add('hidden');
+                document.getElementById('game-summary').classList.add('hidden');
+                document.getElementById('game-active').classList.remove('hidden');
+                document.getElementById('hud-stats').classList.remove('hidden');
+                document.getElementById('hud-stats').classList.add('flex');
+
+                document.getElementById('game-log').innerHTML = `
+                    <div class="p-3 rounded-xl bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800/50 text-brand-900 dark:text-brand-200">
+                        <strong>Start symulacji (${state.name}):</strong> ${state.region}. Masz ${state.money.toLocaleString('pl-PL')} zł oszczędności.
+                    </div>
+                `;
+
+                updateHUD();
+                loadNextEvent();
+            }
+
+            function updateHUD() {
+                document.getElementById('hud-month').textContent = `Miesiąc ${state.month}/${state.maxMonths}`;
+                document.getElementById('hud-money').textContent = `${state.money.toLocaleString('pl-PL')} zł`;
+                document.getElementById('hud-skills').textContent = `${state.skills} pkt`;
+                document.getElementById('hud-energy').textContent = `${state.energy}%`;
+
+                document.getElementById('char-avatar').textContent = state.avatar;
+                document.getElementById('char-tag').textContent = state.tag;
+                document.getElementById('char-name').textContent = state.name;
+                document.getElementById('char-region').textContent = `Region: ${state.region}`;
+                document.getElementById('char-job').textContent = state.job;
+                document.getElementById('char-contract').textContent = state.contract;
+                document.getElementById('char-income').textContent = `${state.income.toLocaleString('pl-PL')} zł`;
+                document.getElementById('char-expenses').textContent = `-${state.expenses.toLocaleString('pl-PL')} zł`;
+                document.getElementById('advisor-tip').textContent = state.tip;
+                document.getElementById('round-counter').textContent = state.month;
+
+                document.getElementById('bar-skills').style.width = `${state.skills}%`;
+                document.getElementById('bar-skills-val').textContent = `${state.skills} / 100`;
+
+                document.getElementById('bar-energy').style.width = `${state.energy}%`;
+                document.getElementById('bar-energy-val').textContent = `${state.energy} / 100`;
+
+                document.getElementById('bar-security').style.width = `${state.security}%`;
+                document.getElementById('bar-security-val').textContent = `${state.security} / 100`;
+            }
+
+            function loadNextEvent() {
+                const ev = eventPool[(state.month - 1) % eventPool.length];
+                document.getElementById('event-badge').textContent = `Miesiąc ${state.month} z ${state.maxMonths} • Decyzja Kariery`;
+                document.getElementById('event-title').textContent = ev.title;
+                document.getElementById('event-desc').textContent = ev.desc;
+
+                const choicesDiv = document.getElementById('event-choices');
+                choicesDiv.innerHTML = ev.choices.map((ch, idx) => {
+                    const hintText = typeof ch.hint === 'function' ? ch.hint(state) : ch.hint;
+                    return `
+                        <button onclick="Game.choose(${idx})" class="btn-game w-full text-left p-4 rounded-2xl bg-slate-50 hover:bg-brand-50 dark:bg-slate-800/80 dark:hover:bg-brand-900/30 border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition group">
+                            <div class="font-bold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400">
+                                ${idx + 1}. ${ch.label}
+                            </div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                ${hintText}
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            function choose(choiceIdx) {
+                const ev = eventPool[(state.month - 1) % eventPool.length];
+                const choice = ev.choices[choiceIdx];
+                if (!choice) return;
+
+                // Apply choice effect
+                const outcomeText = choice.apply(state);
+
+                // Monthly cashflow settlement (Income - Expenses)
+                const netMonthly = state.income - state.expenses;
+                state.money += netMonthly;
+
+                // Sound feedback
+                if (netMonthly >= 0) AudioEngine.playSfx('coin');
+                else AudioEngine.playSfx('warn');
+
+                // Append to log
+                const logEl = document.getElementById('game-log');
+                const entry = document.createElement('div');
+                entry.className = 'p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700';
+                const balanceSign = netMonthly >= 0 ? `+${netMonthly.toLocaleString('pl-PL')}` : `${netMonthly.toLocaleString('pl-PL')}`;
+                const balanceColor = netMonthly >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+
+                entry.innerHTML = `
+                    <div class="flex justify-between font-bold text-xs mb-1">
+                        <span>Miesiąc ${state.month}: ${ev.title}</span>
+                        <span class="${balanceColor}">Bilans m-ca: ${balanceSign} zł</span>
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-300 text-xs">${outcomeText}</p>
+                `;
+                logEl.prepend(entry);
+
+                // Check burnout or bankruptcy warning
+                if (state.energy <= 10) {
+                    state.energy = 25;
+                    state.money = Math.max(0, state.money - 800);
+                    UI.showToast('Wypalenie! Przymusowy odpoczynek kosztował 800 zł.', '⚠️');
+                }
+
+                // Advance month or finish
+                if (state.month >= state.maxMonths) {
+                    finishGame();
+                } else {
+                    state.month++;
+                    updateHUD();
+                    loadNextEvent();
+                }
+            }
+
+            function finishGame() {
+                updateHUD();
+                AudioEngine.playSfx('success');
+
+                document.getElementById('game-active').classList.add('hidden');
+                document.getElementById('game-summary').classList.remove('hidden');
+
+                document.getElementById('sum-money').textContent = `${state.money.toLocaleString('pl-PL')} zł`;
+                document.getElementById('sum-skills').textContent = `${state.skills} pkt`;
+                document.getElementById('sum-energy').textContent = `${state.energy}%`;
+                document.getElementById('sum-security').textContent = `${state.security} pkt`;
+
+                const totalScore = Math.round((state.money / 250) + state.skills * 1.5 + state.energy + state.security);
+                let rank = 'Świadomy Uczestnik Rynku Pracy';
+                let trophy = '🏅';
+                let advice = 'Utrzymuj poduszkę finansową na poziomie min. 3–6 miesięcy kosztów życia i regularnie aktualizuj swoje CV oraz portfolio.';
+
+                if (totalScore >= 280 && state.money > 10000) {
+                    rank = 'Strateg Rynku Pracy 2026 (Poziom Ekspert)';
+                    trophy = '🏆';
+                    advice = 'Świetnie połączyłeś/aś wzrost kompetencji, negocjacje finansowe i dbałość o dobrostan. Kolejny krok to dywersyfikacja dochodów lub skalowanie własnej marki/firmy.';
+                } else if (state.energy < 40) {
+                    rank = 'Ambitny Pracoholik – Zadbaj o Regenerację';
+                    trophy = '⚡';
+                    advice = 'Osiągnąłeś/aś dobre wyniki, ale kosztem wysokiego zmęczenia. W kolejnym roku postaw na pracę hybrydową, delegowanie zadań i pełny wykorzystany urlop.';
+                } else if (state.money < 2000) {
+                    rank = 'Poszukiwacz Stabilizacji Finansowej';
+                    trophy = '🧭';
+                    advice = 'Wysokie koszty życia ograniczyły Twoje oszczędności. Rozważ skorzystanie z bezpłatnych szkoleń KFS/PUP w zawodach deficytowych (np. księgowość, technika, IT), aby podnieść stawkę bazową.';
+                }
+
+                document.getElementById('summary-trophy').textContent = trophy;
+                document.getElementById('summary-rank').textContent = rank;
+                document.getElementById('summary-desc').textContent = `Zakończyłeś/aś 12-miesięczną symulację jako ${state.name} na stanowisku: ${state.job} (${state.contract}).`;
+                document.getElementById('sum-advice').textContent = advice;
+            }
+
+            function reset() {
+                AudioEngine.playSfx('click');
+                document.getElementById('game-active').classList.add('hidden');
+                document.getElementById('game-summary').classList.add('hidden');
+                document.getElementById('hud-stats').classList.add('hidden');
+                document.getElementById('hud-stats').classList.remove('flex');
+                document.getElementById('game-setup').classList.remove('hidden');
+            }
+
+            return { renderScenarioCards, start, choose, reset };
+        })();
+
+        /**
+         * ============================================================================
+         * 4. CONTRACT CALCULATOR & COMPARATOR (2026 POLISH TAX/ZUS APPROXIMATION)
+         * ============================================================================
+         */
+        const Calculator = (() => {
+            function setPreset(val) {
+                AudioEngine.playSfx('click');
+                document.getElementById('calc-amount').value = val;
+                update();
+            }
+
+            function update() {
+                const amount = Math.max(0, parseFloat(document.getElementById('calc-amount').value) || 0);
+                const under26 = document.getElementById('calc-under26').checked;
+                const isStudent = document.getElementById('calc-student').checked;
+                const b2bUlga = document.getElementById('calc-b2b-ulga').checked;
+
+                // 1. Umowa o Pracę (UoP)
+                const uopZus = amount * 0.1371; // Emerytalna, rentowa, chorobowa pracownika
+                const uopHealthBase = amount - uopZus;
+                const uopHealth = uopHealthBase * 0.09;
+                const uopTaxBase = Math.max(0, Math.round(uopHealthBase - 250));
+                const uopPit = under26 ? 0 : Math.max(0, Math.round(uopTaxBase * 0.12 - 300));
+                const uopNet = Math.round(amount - uopZus - uopHealth - uopPit);
+                const uopEmployerCost = Math.round(amount * 1.2048);
+
+                // 2. Umowa Zlecenie (UZ)
+                let uzNet = 0;
+                let uzEmployerCost = 0;
+                if (isStudent) {
+                    uzNet = Math.round(amount);
+                    uzEmployerCost = Math.round(amount);
+                } else {
+                    const uzZus = amount * 0.1126; // bez dobrowolnej chorobowej
+                    const uzHealthBase = amount - uzZus;
+                    const uzHealth = uzHealthBase * 0.09;
+                    const uzTaxBase = Math.max(0, Math.round(uzHealthBase * 0.8)); // 20% KUP
+                    const uzPit = under26 ? 0 : Math.max(0, Math.round(uzTaxBase * 0.12 - 300));
+                    uzNet = Math.round(amount - uzZus - uzHealth - uzPit);
+                    uzEmployerCost = Math.round(amount * 1.19);
+                }
+
+                // 3. Umowa o Dzieło (UoD) - brak ZUS, 20% KUP
+                const uodTaxBase = Math.max(0, Math.round(amount * 0.8));
+                const uodPit = Math.round(uodTaxBase * 0.12);
+                const uodNet = Math.round(amount - uodPit);
+
+                // 4. B2B (JDG - Ryczałt 12%, Ulga na start / Mały ZUS vs Duży ZUS)
+                const b2bZusSocial = b2bUlga ? 456 : 1780; // Preferencyjny ZUS 2026 ok. 456 zł vs Duży ZUS
+                const b2bHealth = amount * 12 <= 60000 ? 498 : (amount * 12 <= 300000 ? 830 : 1495);
+                const b2bTaxBase = Math.max(0, amount - b2bZusSocial);
+                const b2bTax = Math.round(b2bTaxBase * 0.12);
+                const b2bNet = Math.max(0, Math.round(amount - b2bZusSocial - b2bHealth - b2bTax));
+
+                const cards = [
+                    {
+                        title: 'Umowa o Pracę (UoP)',
+                        badge: 'Najwyższa ochrona',
+                        badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+                        net: uopNet,
+                        extra: `Koszt pracodawcy: ~${uopEmployerCost.toLocaleString('pl-PL')} zł`,
+                        pros: ['20 lub 26 dni płatnego urlopu', 'Płatne L4 (80% / 100%)', 'Ochrona przed zwolnieniem i okres wypowiedzenia', 'Pełne składki emerytalne ZUS'],
+                        cons: ['Najwyższe obciążenia składkowo-podatkowe', 'Mniejsza elastyczność godzin']
+                    },
+                    {
+                        title: 'Umowa Zlecenie',
+                        badge: isStudent ? 'Student <26: 0% ZUS/PIT' : 'Min. 31,40 zł/h brutto',
+                        badgeColor: 'bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-300',
+                        net: uzNet,
+                        extra: `Koszt zleceniodawcy: ~${uzEmployerCost.toLocaleString('pl-PL')} zł`,
+                        pros: ['Minimum 31,40 zł brutto/h w 2026 r.', 'Elastyczny czas i miejsce', 'Brak ZUS i PIT dla studentów do 26 r.ż.'],
+                        cons: ['Brak ustawowego płatnego urlopu', 'Łatwiejsze rozwiązanie umowy']
+                    },
+                    {
+                        title: 'Umowa o Dzieło',
+                        badge: 'Umowa rezultatu (brak ZUS)',
+                        badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+                        net: uodNet,
+                        extra: `Koszt zamawiającego: ${amount.toLocaleString('pl-PL')} zł`,
+                        pros: ['Brak składek ZUS (wyższa kwota netto)', '20% lub 50% (prawa autorskie) kosztów uzyskania przychodu'],
+                        cons: ['Brak ubezpieczenia zdrowotnego i L4', 'Nie wlicza się do stażu emerytalnego', 'Obowiązek zgłoszenia do ZUS (RUD)']
+                    },
+                    {
+                        title: 'Kontrakt B2B (JDG)',
+                        badge: b2bUlga ? 'Ulga / Mały ZUS 2026' : 'Pełny ZUS + Ryczałt 12%',
+                        badgeColor: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300',
+                        net: b2bNet,
+                        extra: `Faktura netto: ${amount.toLocaleString('pl-PL')} zł (+23% VAT)`,
+                        pros: ['Najwyższa kwota na rękę przy wyższych stawkach', 'Możliwość współpracy z wieloma klientami', 'Dostęp do dotacji PUP/BGK'],
+                        cons: ['Brak Kodeksu Pracy (urlop i L4 na własny koszt)', 'Odpowiedzialność całym majątkiem i księgowość']
+                    }
+                ];
+
+                document.getElementById('contracts-grid').innerHTML = cards.map(c => `
+                    <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
+                        <div>
+                            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${c.badgeColor} mb-2">
+                                ${c.badge}
+                            </span>
+                            <h3 class="font-display font-bold text-base sm:text-lg mb-1">${c.title}</h3>
+                            <div class="text-2xl font-extrabold text-slate-900 dark:text-white my-2">
+                                ~${c.net.toLocaleString('pl-PL')} zł <span class="text-xs font-normal text-slate-500">netto</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 pb-3 mb-3 border-b border-slate-200 dark:border-slate-700">
+                                ${c.extra}
+                            </div>
+                            <div class="space-y-1.5 text-xs mb-3">
+                                <div class="font-bold text-emerald-600 dark:text-emerald-400">Zalety:</div>
+                                ${c.pros.map(p => `<div class="flex items-start gap-1.5"><span>✓</span><span>${p}</span></div>`).join('')}
+                            </div>
+                        </div>
+                        <div class="space-y-1.5 text-xs pt-2 border-t border-slate-200 dark:border-slate-700/60">
+                            <div class="font-bold text-rose-600 dark:text-rose-400">Ograniczenia:</div>
+                            ${c.cons.map(con => `<div class="flex items-start gap-1.5 text-slate-600 dark:text-slate-400"><span>•</span><span>${con}</span></div>`).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            function recommendContract(type) {
+                AudioEngine.playSfx('click');
+                const box = document.getElementById('contract-recommendation');
+                box.classList.remove('hidden');
+                if (type === 'stability') {
+                    box.innerHTML = '<strong>Rekomendacja Doradcy: Umowa o Pracę (UoP).</strong> Zapewnia pełną ochronę Kodeksu Pracy, płatny urlop wypoczynkowy, wynagrodzenie chorobowe oraz najwyższe składki emerytalne. Idealna jako fundament stabilizacji życiowej.';
+                } else if (type === 'flex') {
+                    box.innerHTML = '<strong>Rekomendacja Doradcy: Umowa Zlecenie (lub UoP na część etatu).</strong> Jeśli masz mniej niż 26 lat i status studenta/ucznia, Umowa Zlecenie jest najbardziej opłacalna finansowo (0% ZUS i 0% PIT). Pamiętaj o minimalnej stawce 31,40 zł/h brutto w 2026 r.';
+                } else {
+                    box.innerHTML = '<strong>Rekomendacja Doradcy: Działalność Gospodarcza (B2B).</strong> Opłacalna szczególnie przy przychodach powyżej 10–12 tys. zł miesięcznie i niezależności od jednego pracodawcy. Na start wykorzystaj 6-miesięczną Ulgę na start oraz dotację z PUP lub pożyczkę BGK.';
+                }
+            }
+
+            return { setPreset, update, recommendContract };
+        })();
+
+        /**
+         * ============================================================================
+         * 5. REGIONAL STATS COMPARATOR, JOBS & SUPPORT RENDERERS
+         * ============================================================================
+         */
+        const Stats = (() => {
+            function initRegions() {
+                const selA = document.getElementById('region-a');
+                const selB = document.getElementById('region-b');
+                MarketData.regions.forEach((r, i) => {
+                    selA.add(new Option(`${r.name} (${r.rate.toFixed(1)}%)`, i));
+                    selB.add(new Option(`${r.name} (${r.rate.toFixed(1)}%)`, i));
+                });
+                selA.value = 0; // Wielkopolskie (3.8%)
+                selB.value = 10; // Warmińsko-Mazurskie (9.3%)
+                compareRegions();
+            }
+
+            function compareRegions() {
+                const a = MarketData.regions[document.getElementById('region-a').value];
+                const b = MarketData.regions[document.getElementById('region-b').value];
+                const diff = Math.abs(a.rate - b.rate).toFixed(1);
+
+                document.getElementById('region-comparison-result').innerHTML = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <div class="text-xs text-slate-500">${a.name}</div>
+                            <div class="font-display text-2xl font-extrabold text-brand-600 dark:text-brand-400">${a.rate.toFixed(1)}%</div>
+                            <div class="text-[11px] text-slate-500 mt-1">${a.note}</div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-500">${b.name}</div>
+                            <div class="font-display text-2xl font-extrabold text-amber-600 dark:text-amber-400">${b.rate.toFixed(1)}%</div>
+                            <div class="text-[11px] text-slate-500 mt-1">${b.note}</div>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                        Różnica między wybranymi regionami wynosi <span class="text-brand-600 dark:text-brand-400">${diff} pkt proc.</span> (Średnia dla Polski: 5,8%).
+                    </div>
+                `;
+            }
+
+            return { initRegions, compareRegions };
+        })();
+
+        const Jobs = (() => {
+            function filter(cat) {
+                AudioEngine.playSfx('click');
+                document.querySelectorAll('.job-filter-btn').forEach(btn => {
+                    btn.classList.remove('bg-brand-600', 'text-white');
+                    btn.classList.add('bg-slate-100', 'dark:bg-slate-800');
+                });
+                event.target.classList.remove('bg-slate-100', 'dark:bg-slate-800');
+                event.target.classList.add('bg-brand-600', 'text-white');
+                render(cat);
+            }
+
+            function render(cat = 'all') {
+                const list = cat === 'all' ? MarketData.jobs : MarketData.jobs.filter(j => j.category === cat);
+                document.getElementById('jobs-grid').innerHTML = list.map(j => `
+                    <div class="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
+                        <div>
+                            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-300 mb-2">
+                                ${j.badge}
+                            </span>
+                            <h3 class="font-display font-bold text-base mb-1">${j.title}</h3>
+                            <div class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 mb-2">${j.salary}</div>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">${j.req}</p>
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 flex justify-between">
+                            <span>Typowa umowa:</span>
+                            <strong class="text-slate-700 dark:text-slate-200">${j.contract}</strong>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            return { filter, render };
+        })();
+
+        const Support = (() => {
+            function render() {
+                document.getElementById('support-grid').innerHTML = MarketData.supportPrograms.map(p => `
+                    <div class="bg-slate-50 dark:bg-slate-800/60 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">${p.org}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">${p.type}</span>
+                        </div>
+                        <h3 class="font-display font-bold text-base sm:text-lg">${p.title}</h3>
+                        <div class="text-sm font-extrabold text-slate-900 dark:text-white bg-white dark:bg-slate-900 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700">
+                            Kwota wsparcia: ${p.amount}
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300"><strong>Dla kogo:</strong> ${p.who}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">${p.details}</p>
+                    </div>
+                `).join('');
+            }
+            return { render };
+        })();
+
+        const Guide = (() => {
+            function renderChecklist() {
+                const container = document.getElementById('checklist-items');
+                container.innerHTML = MarketData.checklist.map(item => `
+                    <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-brand-500 transition">
+                        <input type="checkbox" data-weight="${item.weight}" onchange="Guide.updateScore()" class="cv-check mt-0.5 w-4 h-4 rounded text-brand-600">
+                        <span>${item.text} <strong class="text-brand-600 dark:text-brand-400">(+${item.weight}%)</strong></span>
+                    </label>
+                `).join('');
+            }
+
+            function updateScore() {
+                AudioEngine.playSfx('click');
+                let score = 0;
+                document.querySelectorAll('.cv-check:checked').forEach(cb => {
+                    score += parseInt(cb.dataset.weight, 10);
+                });
+                document.getElementById('checklist-score').textContent = `${score}%`;
+                document.getElementById('checklist-bar').style.width = `${score}%`;
+
+                const fb = document.getElementById('checklist-feedback');
+                if (score === 100) {
+                    fb.textContent = 'Doskonale! Twoje dokumenty aplikacyjne są w 100% gotowe na wymagający rynek 2026.';
+                } else if (score >= 60) {
+                    fb.textContent = 'Dobry poziom! Uzupełnij brakujące elementy (szczególnie liczby w osiągnięciach i portfolio), aby zwiększyć odzew rekruterów.';
+                } else {
+                    fb.textContent = 'Warto dopracować CV przed wysłaniem aplikacji — dobrze przygotowane dokumenty skracają czas szukania pracy nawet o połowę.';
+                }
+            }
+
+            return { renderChecklist, updateScore };
+        })();
+
+        /**
+         * ============================================================================
+         * 6. UI HELPERS (Tabs, Dark Mode, Modals, Clipboard, Toasts)
+         * ============================================================================
+         */
+        const UI = (() => {
+            function switchTab(tabId) {
+                AudioEngine.playSfx('click');
+                document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+                document.getElementById(tabId).classList.remove('hidden');
+
+                document.querySelectorAll('.nav-tab').forEach(btn => {
+                    btn.classList.remove('bg-brand-600', 'text-white', 'shadow-sm');
+                    btn.classList.add('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+                });
+                const activeBtn = document.getElementById(`nav-${tabId}`);
+                activeBtn.classList.remove('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+                activeBtn.classList.add('bg-brand-600', 'text-white', 'shadow-sm');
+            }
+
+            function toggleTheme() {
+                AudioEngine.playSfx('click');
+                const html = document.documentElement;
+                const isDark = html.classList.toggle('dark');
+                document.getElementById('icon-theme').textContent = isDark ? '☀️' : '🌙';
+                localStorage.setItem('kariera2026_theme', isDark ? 'dark' : 'light');
+            }
+
+            function initTheme() {
+                const saved = localStorage.getItem('kariera2026_theme');
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (saved === 'dark' || (!saved && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                    document.getElementById('icon-theme').textContent = '☀️';
+                }
+            }
+
+            function openModal(id) {
+                AudioEngine.playSfx('click');
+                document.getElementById(id).classList.remove('hidden');
+            }
+
+            function closeModal(id) {
+                AudioEngine.playSfx('click');
+                document.getElementById(id).classList.add('hidden');
+            }
+
+            function copyCoverTemplate() {
+                const text = document.getElementById('cover-template').innerText;
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                AudioEngine.playSfx('success');
+                showToast('Szablon listu motywacyjnego skopiowany do schowka!', '📋');
+            }
+
+            let toastTimer = null;
+            function showToast(msg, icon = '✅') {
+                const toast = document.getElementById('toast');
+                document.getElementById('toast-msg').textContent = msg;
+                document.getElementById('toast-icon').textContent = icon;
+                toast.classList.remove('translate-y-20', 'opacity-0');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.add('translate-y-20', 'opacity-0');
+                }, 3200);
+            }
+
+            return { switchTab, toggleTheme, initTheme, openModal, closeModal, copyCoverTemplate, showToast };
+        })();
+
+        // Initialize application on load
+        window.addEventListener('DOMContentLoaded', () => {
+            UI.initTheme();
+            Game.renderScenarioCards();
+            Calculator.update();
+            Stats.initRegions();
+            Jobs.render('all');
+            Support.render();
+            Guide.renderChecklist();
+        });
+    </script>
+</body>
+</html>
